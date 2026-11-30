@@ -106,6 +106,22 @@ under two Python versions can produce different files, so those results must not
 be merged. A Python binary interface (often called an ABI) is the set of details
 that compiled packages depend on.
 
+Git packages use the same source-build layout, with `git` in place of a download
+filename and a SHA-256 of the repository URL, exact commit, and subdirectory in
+place of an archive hash. That digest is a store identity, not a checksum of a
+downloaded archive, and is never passed to pip as an archive hash. The requested
+branch or tag is informational and is excluded from the store key. Two refs
+resolving to the same source can reuse a build; two commits declaring the same
+version remain separate. Ordinary and external name/version matches do not
+satisfy Git pins.
+
+Resolution uses pip's `vcs_info` report and writes standard `[packages.vcs]`
+fields. Installation passes only the full locked commit to pip and checks the
+installed `direct_url.json` origin before publishing the staged release. Git
+requires HTTPS or SSH, and a relative subdirectory can select a package within
+the source tree. Stored Git builds use the same runtime separation, contents
+fingerprints, project references, and maintenance locks as source archives.
+
 Each stored package release must look like a normal installation. NodePhell does
 not split one distribution into separate import directories. When several
 distributions contribute files to the same import package, as PySide6 does,
@@ -202,7 +218,8 @@ that stronger identity is available or required.
 
 The standard-lock reader currently accepts a deliberately bounded PEP 751
 profile: one environment, no package markers, and exactly one hashed wheel or
-sdist for every package. Other valid PEP 751 source and environment forms are
+sdist, or one Git source with a full commit ID, for every package. Other valid
+PEP 751 source and environment forms are
 rejected explicitly until NodePhell can preserve their selection semantics.
 
 PEP 751 also standardizes named lock files matching `pylock.NAME.toml` and can
@@ -409,6 +426,39 @@ takes priority when one exists.
 
 Application-specific details live behind adapters. The package store, locks,
 resolver, and Python launcher use only the generic host records and protocol.
+
+## Shared configuration catalogues
+
+Shared configurations are a native, data-driven feature. `nodephell catalogue`
+reads a deterministic JSON index generated from the existing collection layout
+and optional TOML descriptors. Static HTTPS storage and complete local clones
+use the same entry model. Remote indexes use conditional HTTP caching; files
+are fetched individually and cached by SHA-256. No catalogue service, hosting
+API, or plugin is required.
+
+Project identification uses local Git metadata and project declarations without
+fetching the upstream repository. It suggests related entries and distinguishes
+explicitly recorded revisions from broader upstream matches. Browsing shares
+the management menu's terminal navigation. Workflow hints in `init` and
+`discover` use only local or cached data.
+
+Import builds its mutation plan from catalogue metadata and local file hashes.
+It confirms retrieval/import first, then offers backups only for originals
+that would change. Requested backups are saved before retrieving payload files.
+It verifies all retrieved bytes and referenced requirements inputs before
+writing, using the existing project maintenance lock. Conflicting files require
+explicit replacement, and write failures restore prior files even when
+persistent backups were declined. It does not execute scripts, merge arbitrary project
+metadata, install dependencies, or alter locked fingerprints. Export assembles
+portable dependency inputs without downloading packages or copying whole source
+trees. See the [catalogue guide](catalogue.md) for the format and limits.
+
+Export derives checkout identity and layout from Git and project metadata, and
+platform identity from the locked runtime. A project-supplied recipe provides
+non-inferable details and file selection. The published collection assumes
+contributor-tested configurations rather than carrying a separate validation
+status. Strict publication checks require complete descriptors, validate input
+syntax and identities, and reject stale indexes without running project code.
 
 ## Scope boundaries
 

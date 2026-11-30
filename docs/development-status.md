@@ -1,0 +1,170 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+
+# Development checkpoint — 2026-11-30
+
+Git dependency support and native shared-configuration support are being pushed
+as an unreleased checkpoint. Keep both in the source tree. The version remains
+**0.3.0**; do not move existing release tags or publish a new release for this
+checkpoint. Repository support is still work in progress and needs continued
+testing and usability review before the next release.
+
+This document is the handoff for continuing work on another machine. It records
+the current decisions and evidence rather than assuming the conversation is
+available there.
+
+## Repositories and publication order
+
+- [NodePhell](https://github.com/JustTryingToGetSomeWorkDone/NodePhell), `main`:
+  Git sources, catalogue implementation, tests, and documentation.
+- [NodePhell-Lockfiles](https://github.com/JustTryingToGetSomeWorkDone/NodePhell-Lockfiles),
+  `main`: three configuration descriptors, generated `catalogue.json`, updated
+  instructions, and a lightweight catalogue-check workflow.
+
+Push NodePhell first. The collection's CI checks out NodePhell `main` and uses
+its new catalogue command. The collection's static catalogue must be published
+before the default remote browser can retrieve it. Publishing these commits
+does not mean the feature has been released or that its live HTTP workflow has
+been fully verified.
+
+## Git support: validated baseline
+
+Standard named direct references in project metadata and requirements files
+support `git+https` and `git+ssh`, requested branches/tags/commits, and repository
+subdirectories. Resolution locks a full commit ID in `[packages.vcs]`.
+Installation uses that commit and checks pip's installed source origin.
+
+Repository URL, commit, subdirectory, Python version line, and ABI distinguish
+stored builds. An ordinary installed package with the same name and version
+does not satisfy a Git pin. Existing archive paths remain supported. Git builds
+participate in integrity checks, project references, and cleanup.
+
+Live checks passed on CPython 3.12.15:
+
+- ItsDangerous 2.2.0 from HTTPS and GitHub SSH; signing/verification and reuse.
+- Moving a fixture's `main` leaves install and unchanged sync on the old commit.
+- `update` selects the new commit; a subsequent **`install` is required**.
+- Two commits declaring version 1.0 keep separate builds; old files remain.
+- A real pip/Git build from `packages/nested` imports and reuses correctly.
+
+The branch/subdirectory fixtures use a process-local Git URL rewrite to a local
+repository. Actual HTTPS and SSH transport were tested separately against
+GitHub. No global Git configuration or remote branches were changed.
+See [Git validation](git-dependency-validation.md) and
+`tests/manual_git_sources.py`. Another full run is not necessary just to resume
+catalogue development. Tool-specific uv/Poetry Git tables, editable Git sources,
+other VCS types, HTTP, and local-file dependency URLs remain unsupported.
+
+## Catalogue: implemented, still WIP
+
+`nodephell catalogue` supports browse/search/import/export/build/check/source.
+The browser reuses package management's colors, numbered pages, arrow keys, and
+letter jumps, and adds `/` search. Entries are grouped by project, version
+directory, and configuration. Local Git identity and project metadata supply
+suggestions; hardware profiles remain explicit choices.
+
+Collections use the existing `projects/project/version/configuration/` layout.
+`configuration.toml` records metadata and source-to-destination file mappings.
+The generated JSON catalogue contains file identities for individual static
+HTTPS retrieval. Alternative HTTPS sources and local clones are supported.
+Index caches use a 24-hour lifetime and conditional requests; files are cached
+by SHA-256. Offline operation and recovery from damaged caches have unit tests.
+`init` and `discover` use local/cached hints without adding network requests.
+
+Accepted import behavior:
+
+1. Show the planned destinations before retrieving configuration payloads.
+2. Confirm retrieval/import. Local collections are described as local imports,
+   rather than pretending to download their files.
+3. Only if originals would change, ask whether to back up those originals.
+4. Save requested backups **before** retrieving new files.
+5. Retrieve, verify, validate, and apply files; write failures restore old files.
+
+New-file imports have no unnecessary backup question or directory. Unchanged
+files are kept. `--replace` authorizes conflicts in a direct import command;
+`--backup`/`--no-backup` choose persistent backups. `--yes` defaults to backups
+for changed originals unless explicitly declined. Import never runs scripts or
+installs packages, and does not rewrite fingerprints to hide input mismatches.
+
+Run catalogue imports from the target project's directory, or use `--project`.
+PCB Timelapse targets `pcb_timelapse/` inside its checkout. `--in-place` supports
+an installed plugin's actual dependency directory. Missing destinations explain
+these choices and show the expected path and detected project root.
+
+## Metadata and contributor responsibilities
+
+Metadata must not depend on an LLM or someone maintaining prose by hand.
+Normal `catalogue export` derives Git origin/project URL, revision, dependency
+subdirectory, locked runtime platform, and dependency inputs, generates its
+descriptor and README, and updates the catalogue automatically.
+
+`nodephell-share.toml` in the source project, or `--metadata FILE`, supplies
+non-inferable details using the same descriptor format. It can define file
+selection, prerequisites, profile names, and `[collection]` identity hints.
+CLI overrides remain available. Generated descriptions can be simple; no AI
+service is involved. A modified checkout records its base commit and changed
+tracked paths separately. A locally generated untracked project version is not
+silently presented as an upstream release.
+
+**Presence in the published collection means the contributor tested the
+configuration. There is no separate validation-status flag.** Contributors
+are responsible for application testing; the collection maintainer is not
+expected to personally validate every program. Notes describe additional
+steps, rather than creating another certification system.
+
+`catalogue build` and read-only `catalogue check` enforce complete publication
+metadata, revision formats, declared files, TOML/lock identities, runtime
+platform consistency, and index freshness. The collection's CI runs the check
+without installing dependencies or executing contributed code. A repository
+owner must configure it as required if failed checks should prevent merges.
+
+## Evidence at this checkpoint
+
+- **303 unit tests pass**, including 13 Git-source and 33 catalogue tests.
+- All three existing collection entries pass strict publication checking.
+- JPG_to_PDF's real declaration and lock exported/imported in temporary
+  directories with the original dependency fingerprint still matching.
+- A subsequent automatic JPG_to_PDF export generated complete metadata and
+  an index without handwritten fields, and passed `catalogue check`.
+- Interactive catalogue testing exposed destination and confirmation wording
+  problems; those were corrected and received targeted regression coverage.
+- Remote cache behavior currently has mocked HTTP coverage. The complete live
+  published-index, retrieval, cache, and import workflow still needs testing.
+- The GitHub Actions workflow was parsed and inspected locally. Its first
+  hosted run is not yet recorded here.
+
+## Resume work
+
+Pull both repositories, then from the NodePhell source checkout:
+
+```sh
+./bin/nodephell catalogue check /path/to/NodePhell-Lockfiles
+./bin/nodephell catalogue search --refresh --repository https://raw.githubusercontent.com/JustTryingToGetSomeWorkDone/NodePhell-Lockfiles/main
+./bin/nodephell catalogue browse --project /path/to/target/project --repository /path/to/NodePhell-Lockfiles
+```
+
+The first command should pass for three configurations. The remote search
+should list both ACE-Step profiles and PCB Timelapse after publication. An
+explicit repository URL avoids accidentally testing a previously configured
+local default. Use a disposable project copy for import/backup checks. Do not
+download ACE-Step's large dependencies merely to test catalogue file transfer.
+
+Next checks and review:
+
+- Record the first hosted catalogue-check result and verify live static HTTPS
+  browsing, individual retrieval, refresh, and offline reuse after publication.
+- Continue reviewing import prompts, target selection, and export/recipe
+  ergonomics with real projects. Preserve the accepted behavior above.
+- Exercise imported configuration startup where practical, keeping earlier
+  application evidence separate from testing the new transfer mechanism.
+- Export currently refuses an existing contribution directory; automatic
+  updates to an existing entry and pull-request submission are not implemented.
+- Update validation docs as evidence arrives, then choose a new version and
+  release only when repository support is ready and explicitly authorized.
+
+Installation remains source-checkout based. Do not add pipx, virtual-environment
+installation, or wheel distribution for NodePhell itself. Dependency wheels are
+still valid package artifacts. Keep shared documentation free of personal
+absolute paths, and use direct wording such as “Confirmed” for recorded results.
+Run lightweight checks autonomously;
+delegate full integration runs, large downloads, provisioning, and long builds
+to the developer with exact commands. Do not add explicit Greptile triggers.

@@ -9,6 +9,63 @@ import os
 import select
 import sys
 
+from .errors import style_text
+
+
+def choose_name(names, page, ask, say, *, label="Package", search=False):
+    """Shared paginated, numbered browser with arrow keys and letter jumps."""
+    page_size = 15
+    if not names:
+        say("No package releases found." if label == "Package" else f"No {label.lower()} entries found.")
+        return None, 0
+    pages = (len(names) + page_size - 1) // page_size
+    page = min(page, pages - 1)
+    while True:
+        start = page * page_size
+        stop = min(start + page_size, len(names))
+        say(style_text(f"\n{label}s — page {page + 1}/{pages} ({len(names)} names)", "heading"))
+        for index in range(start, stop):
+            say(f"  {style_text(str(index + 1) + '.', 'option')} "
+                f"{style_text(names[index], 'label')}")
+        controls = []
+        if page > 0:
+            controls.append(f"{style_text('[←]', 'option')} Previous page")
+        if page + 1 < pages:
+            controls.append(f"{style_text('[→]', 'option')} Next page")
+        controls.append(f"{style_text('[A–Z]', 'option')} Jump by first letter")
+        if search:
+            controls.append(f"{style_text('[/]', 'option')} Search")
+        controls.append(f"{style_text('[Enter]', 'option')} Back")
+        say("  " + "   ".join(controls))
+        value = ask(f"{label} number + Enter, arrow key, or letter to jump: ").strip()
+        value = {
+            "\x1b[C": "right", "\x1bOC": "right",
+            "\x1b[D": "left", "\x1bOD": "left",
+        }.get(value, value.lower())
+        try:
+            number = int(value)
+        except ValueError:
+            number = 0
+        if value in {"", "back", "quit"}:
+            return None, page
+        if search and value == "/":
+            return "/", page
+        if value in {"right", "next"}:
+            page = min(page + 1, pages - 1)
+        elif value in {"left", "prev", "previous"}:
+            page = max(page - 1, 0)
+        elif start < number <= stop:
+            return names[number - 1], page
+        elif len(value) == 1 and value.isascii() and value.isalpha():
+            match = next((index for index, name in enumerate(names)
+                          if name.casefold().startswith(value)), None)
+            if match is None:
+                say(f"No {label.lower()} names start with {value.upper()}.")
+            else:
+                page = match // page_size
+        else:
+            say(f"Choose a {label.lower()} number on this page, left/right, a letter, or Enter to go back.")
+
 
 def read_browser_choice(message: str, fallback: Callable[[str], str] = input) -> str:
     try:
@@ -67,6 +124,9 @@ def read_browser_choice(message: str, fallback: Callable[[str], str] = input) ->
             if key.isascii() and key.isalpha() and not entered:
                 echo(key.decode() + "\n")
                 return key.decode().lower()
+            if key == b"/" and not entered:
+                echo("/\n")
+                return "/"
             if key.isascii() and key.isalnum():
                 entered.append(key.decode())
                 echo(key.decode())

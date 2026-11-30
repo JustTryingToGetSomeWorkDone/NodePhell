@@ -33,6 +33,7 @@ from .runtime import (
     native_build_failure_guidance,
     runtime_build_environment,
 )
+from .vcs import GitArtifact
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,7 @@ class ResolvedPackage:
     filename: str
     url: str
     hashes: tuple[tuple[str, str], ...]
+    vcs: GitArtifact | None = None
 
 
 _SOURCE_SECTION = re.compile(
@@ -479,6 +481,15 @@ def _parse_report(
             selected_local.add(matched_local.path)
             continue
         pin = PackagePin(name, version)
+        if "vcs_info" in download:
+            source = GitArtifact.from_report(download)
+            package = ResolvedPackage(pin, source.name, source.url, (), source)
+            normalized = normalize_name(name)
+            previous = packages.get(normalized)
+            if previous is not None and previous != package:
+                raise NodePhellError(f"pip resolved conflicting sources for {name}")
+            packages[normalized] = package
+            continue
         parsed_url = urlsplit(url)
         if (
             parsed_url.scheme != "https"
@@ -506,8 +517,10 @@ def _parse_report(
         package = ResolvedPackage(pin, artifact, url, hashes)
         normalized = normalize_name(name)
         previous = packages.get(normalized)
-        if previous is not None and previous.pin.version != version:
-            raise NodePhellError(f"pip resolved conflicting versions for {name}")
+        if previous is not None and previous != package:
+            raise NodePhellError(
+                f"pip resolved conflicting versions or sources for {name}"
+            )
         packages[normalized] = package
     if source_root is not None and not found_source:
         raise NodePhellError("pip report omitted the selected source project")
@@ -736,6 +749,22 @@ def _write_lock(
                 "",
             )
         )
+        if package.vcs is not None:
+            source = package.vcs
+            lines.extend((
+                "[packages.vcs]",
+                'type = "git"',
+                f"url = {_toml_string(source.url)}",
+                f"commit-id = {_toml_string(source.commit_id)}",
+            ))
+            if source.requested_revision is not None:
+                lines.append(
+                    f"requested-revision = {_toml_string(source.requested_revision)}"
+                )
+            if source.subdirectory is not None:
+                lines.append(f"subdirectory = {_toml_string(source.subdirectory)}")
+            lines.append("")
+            continue
         kind = "wheels" if package.filename.endswith(".whl") else "sdist"
         heading = f"[[packages.{kind}]]" if kind == "wheels" else "[packages.sdist]"
         lines.extend(

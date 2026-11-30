@@ -25,6 +25,9 @@ they do not by themselves reproduce the complete upstream project run.
 
 ## Project summary
 
+- **[ItsDangerous](https://github.com/pallets/itsdangerous), 2026-11-30:**
+  recorded pass for HTTPS and SSH Git dependencies, tag-to-commit locking, source
+  installation, signing and verification, and shared-store reuse.
 - **[JPG_to_PDF](https://github.com/geekyscript/JPG_to_PDF), 2026-11-27:**
   development pass for dependency discovery, synchronization from the generated
   `pyproject.toml`, and confirmed application use with Pillow.
@@ -57,6 +60,60 @@ they do not by themselves reproduce the complete upstream project run.
   recorded pass for the Linux ROCm 6.4 profile, a 121-package verified lock,
   dependency imports, web UI startup, and confirmed music generation on
   an AMD Radeon 880M APU, after resolving disk-space and torchao constraints.
+
+## ItsDangerous: Git dependency installation and reuse
+
+- **Upstream:** [pallets/itsdangerous](https://github.com/pallets/itsdangerous)
+- **Requested revision:** tag `2.2.0`
+- **Locked commit:** `096c8d42545d3b68ea21a4f890fb2b2d8979c0bd`
+- **Test date:** 2026-11-30
+- **Evidence level:** Recorded; terminal output returned for the documented
+  smoke commands, with personal paths omitted here
+- **NodePhell:** uncommitted Git-source implementation based on
+  `39b2598e22066cd70c512e8b6529a9739bb5892a`
+- **Platform and runtime:** Linux x86-64; reused managed CPython 3.12.15
+- **Dependency declaration:** standard PEP 508 direct reference in a
+  dependency-only `pyproject.toml`, with Python `>=3.12,<3.13`
+- **Selected options:** none
+
+Confirmed synchronization of
+`itsdangerous @ git+https://github.com/pallets/itsdangerous.git@2.2.0`.
+The first sync installed one release in the shared store and generated
+`nodephell.lock.toml`. Its `[packages.vcs]` entry recorded the full commit above
+and retained `2.2.0` as the requested revision. A subsequent run imported
+ItsDangerous, signed and verified a payload, and printed version `2.2.0`.
+The second installation reported **All exact releases are already available**.
+
+The follow-up SSH test used
+`itsdangerous @ git+ssh://git@github.com/pallets/itsdangerous.git@2.2.0`.
+Confirmed the same locked commit, successful signing and verification, and
+stored-release reuse through the existing GitHub SSH authentication.
+
+**Outcome: passed for HTTPS and SSH tag-to-commit workflows.** This confirms
+resolution, installation, application execution, and reuse of Git dependencies.
+The upstream test suite was not run.
+
+### Controlled branch and subdirectory fixture
+
+Also confirmed the manual Git fixture passes on CPython 3.12.15:
+
+- Moving `main` from `d7a55b762bb57b3f265ff75feab88580c33c337b` to
+  `27784864cae11159d73f543d6892f5b1ca4b653e` left install and unchanged sync
+  pinned to the old commit and its original behavior.
+- Update followed by install selected the new behavior while retaining two
+  separate stored builds with the same declared package version, `1.0`.
+- A package in `packages/nested` built, imported, locked its subdirectory, and
+  reused its stored build successfully.
+
+These are controlled fixtures, not additional upstream projects. Their Git
+transport uses a process-local URL rewrite to a local repository so branch
+movement requires no changes to a remote repository or global Git settings.
+Actual HTTPS and SSH transport are covered by the ItsDangerous runs above.
+
+See [Git dependency validation](git-dependency-validation.md) for the exact
+commands, expected results, and retained output excerpt. The 13 Git-source
+unit tests in [test_vcs.py](../tests/test_vcs.py) separately cover identity
+validation, conflict rejection, source isolation, and maintenance safeguards.
 
 ## JPG_to_PDF: discovery through application use
 

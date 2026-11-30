@@ -110,6 +110,9 @@ def main(arguments: list[str] | None = None) -> int:
             return _init_command(values[1:])
         if values[0] == "discover":
             return _discover_command(values[1:])
+        if values[0] == "catalogue":
+            from .catalogue_cli import catalogue_command
+            return catalogue_command(values[1:])
         if values[0] == "manage":
             parser = argparse.ArgumentParser(
                 prog="nodephell manage", description="Interactive inventory and cleanup",
@@ -586,6 +589,8 @@ def _discover_command(arguments: list[str]) -> int:
         help="use application-module hints for this context, e.g. freecad",
     )
     options = parser.parse_args(arguments)
+    from .catalogue_cli import suggest_cached
+    suggest_cached(options.project or Path.cwd())
     discover_dependencies(
         options.project, tuple(options.exclude),
         mappings_file=options.mappings, application=options.application,
@@ -602,6 +607,8 @@ def _init_command(arguments: list[str]) -> int:
         help="project directory; defaults to the current directory",
     )
     options = parser.parse_args(arguments)
+    from .catalogue_cli import suggest_cached
+    suggest_cached(options.project or Path.cwd())
     path = initialize_project(options.project)
     print(f"Created {path}")
     result = sync_project(
@@ -1645,6 +1652,7 @@ def _print_help() -> None:
 Commands:
   init [PROJECT]             create and prepare a project interactively
   discover [PROJECT]         review source imports and create pyproject.toml
+  catalogue                  browse, import, and export shared configurations
   manage                     interactively inspect registrations and clean the store
   sync [PROJECT]             update when needed, then install the lock
   options [PROJECT]          select optional features and dependency groups

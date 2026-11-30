@@ -491,7 +491,7 @@ demo = { git = "https://example.invalid/demo.git" }
         )
         self.assertEqual(
             project.requirements[0].text,
-            "demo[fast] @ https://example.invalid/demo.whl; "
+            "demo[fast] @ https://example.invalid/demo.whl ; "
             "python_version >= '3.11'",
         )
 

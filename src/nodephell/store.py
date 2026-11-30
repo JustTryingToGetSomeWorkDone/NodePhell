@@ -22,6 +22,7 @@ from .errors import NodePhellError
 from .locking import exclusive_store_lock
 from .metadata import PackageArtifact, PackagePin, Project, normalize_name
 from .runtime import Runtime, data_root, runtime_environment
+from .vcs import GitArtifact
 
 
 _INSTALLED_VERSION_PROBE = """
@@ -349,8 +350,8 @@ def inspect_packages(
     )
 
     for package in project.packages:
-        package_artifact(package)
-        if installed.get(package.name) == package.version:
+        artifact = package_artifact(package)
+        if artifact.kind != "git" and installed.get(package.name) == package.version:
             ordinary.append(package)
             continue
         release = stored_release_path(package, runtime, user_home)
@@ -389,6 +390,9 @@ def _find_external_release(
     existing: dict[tuple[str, str, str], set[str]],
 ) -> _ExternalRelease | None:
     """Find an exact installed distribution without taking ownership of it."""
+    if package_artifact(package).kind == "git":
+        # A name/version and RECORD cannot establish the locked commit identity.
+        return None
     for raw_root in roots:
         try:
             root = raw_root.expanduser().resolve(strict=True)
@@ -550,7 +554,7 @@ def stored_release_path(
     if project is None:
         project = root / normalize_name(package.name)
     release = project / package.version / artifact.name / artifact.sha256
-    if artifact.kind == "sdist":
+    if artifact.kind in {"sdist", "git"}:
         release = (
             release
             / "built-for"
@@ -560,7 +564,7 @@ def stored_release_path(
     return release / "root"
 
 
-def package_artifact(package: PackagePin) -> PackageArtifact:
+def package_artifact(package: PackagePin) -> PackageArtifact | GitArtifact:
     if len(package.artifacts) != 1:
         raise NodePhellError(
             f"{package.name}=={package.version} does not identify one exact "
@@ -621,7 +625,7 @@ def write_release_manifest(
         },
         "contents": release_contents(release),
     }
-    if artifact.kind == "sdist":
+    if artifact.kind in {"sdist", "git"}:
         data["built_for"] = {
             "implementation": runtime.implementation,
             "python": runtime.python_store_name,
@@ -638,7 +642,7 @@ def write_release_manifest(
 
 def _release_manifest_matches(
     package: PackagePin,
-    artifact: PackageArtifact,
+    artifact: PackageArtifact | GitArtifact,
     release: Path,
     runtime: Runtime | None,
 ) -> bool:
@@ -660,7 +664,7 @@ def _release_manifest_matches(
             "sha256": artifact.sha256,
         },
     }
-    if artifact.kind == "sdist":
+    if artifact.kind in {"sdist", "git"}:
         if runtime is None:
             return False
         expected["built_for"] = {

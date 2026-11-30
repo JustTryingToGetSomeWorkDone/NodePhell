@@ -91,7 +91,8 @@ dependencies = [
 The filename is exactly `pyproject.toml`. It is the human-maintained project
 definition. Dependencies may omit a version, use an exact version such as
 `requests==2.32.5`, specify a range, or include a standard PEP 508 environment
-marker. Credential-free HTTPS direct references are also accepted. Markers are
+marker. Credential-free HTTPS archive references and HTTPS or SSH Git direct
+references are also accepted. Markers are
 evaluated by stock pip running under the selected project Python, not by
 NodePhell's management interpreter. Prepare the project with:
 
@@ -216,6 +217,55 @@ Without that context, a name such as `Part` is treated like any other import.
 Selecting an application here only controls discovery suggestions; it does not
 register a host or load application or adapter code. The mapping files are
 hints for human review, not proof that a package or application supplies a module.
+
+### Git dependencies
+
+If a dependency needs to come from Git rather than a package index, put its
+repository URL in the dependency list:
+
+```toml
+[project]
+name = "my-project"
+dependencies = [
+    "example @ git+https://github.com/owner/example.git@main",
+]
+```
+
+Replace the example with the package's actual distribution name and repository.
+You can request a branch, tag, or commit; omitting the revision selects the
+repository's default branch when resolving. For packages inside a larger
+repository, append `#subdirectory=packages/example`. SSH URLs such as
+`git+ssh://git@github.com/owner/example.git@v1.0` work with your existing SSH
+authentication. Git must be installed and available on PATH.
+
+Run `nodephell sync` as usual. The lock records the full resolved commit, and
+later installs use that commit even if the requested branch or tag moves.
+Run `nodephell update` when you want to resolve the declaration again, then
+`nodephell install` to install the newly locked packages. Ordinary
+launches and synchronization with an unchanged valid lock retain the commit;
+projects with dynamic dependencies retain their existing re-resolution behavior.
+
+The same named direct-reference syntax works in requirements profiles. Git
+dependencies reported by pip from transitive or backend-provided metadata use
+the same locking path. The repository must contain installable Python package
+metadata at its root or the selected subdirectory.
+
+Different commits are separate stored releases even when their declared package
+versions match. Repository and subdirectory also form part of the identity,
+and builds remain specific to the target Python version and ABI. A matching
+stored build is reused without cloning or building again. An ordinary installed
+package with the same name and version is insufficient to satisfy a Git lock.
+
+Git commits identify source trees, rather than providing an archive SHA-256.
+NodePhell verifies the installed Git origin before accepting a new store entry,
+then records installed-file fingerprints for explicit integrity checks. This
+does not pin build tools or system libraries or promise byte-identical rebuilds.
+
+This first implementation supports non-editable Git sources over HTTPS and SSH.
+HTTP, git-protocol and local-file repositories, embedded passwords or HTTPS
+credentials, other VCS types, and uv/Poetry Git source tables are unsupported.
+Use your existing Git authentication rather than putting secrets in dependency
+files. Repository subdirectories must be relative paths without `..` segments.
 
 ### Requirements-file profiles
 
@@ -361,15 +411,18 @@ NodePhell uses one of two lock filenames:
 - `nodephell.lock.toml` is used when exact interpreter or embedded-host
   artifacts add installation data that PEP 751 does not define.
 
-Both forms contain exact package artifacts and hashes. NodePhell discovers and
+Both forms contain exact archive artifacts and hashes or immutable Git source
+identities. NodePhell discovers and
 installs either one, but refuses to guess when both are present. A `sync` of an
 older NodePhell-generated `pylock.toml` automatically moves proprietary data to
 the NodePhell filename.
 
 NodePhell can also install the supported single-environment subset of a
 standard `pylock.toml` written by another tool: every selected package must
-name exactly one wheel or sdist with a secure hash. Package markers,
-multi-environment locks, multiple artifact choices, and VCS, directory, or
+name exactly one wheel or sdist with a secure hash, or a Git source with a full
+commit ID. Git sources use the standard `[packages.vcs]` fields, including an
+optional subdirectory. Package markers,
+multi-environment locks, multiple artifact choices, and other VCS, directory, or
 generic archive sources currently stop with an explicit unsupported-feature
 error. Running `sync` resolves from `pyproject.toml` and writes the appropriate
 current lock form.
@@ -459,6 +512,11 @@ system Python without changing it. `/usr/bin/python3` is always a direct bypass
 on systems where it is provided there.
 
 ## Command reference
+
+Shared configurations are available through `nodephell catalogue`: browse and
+search projects, preview imports, or export contribution files. Local clones and
+static HTTPS collections are supported. See the [catalogue guide](catalogue.md)
+for repository settings, cache behavior, import backups, and the file format.
 
 Run `nodephell --help` (or `-h`) for the short command list, or add `--help`
 after a command group such as `nodephell runtime --help`. `nodephell --version`
@@ -1076,9 +1134,10 @@ with a concrete next step.
 ## Current limits
 
 - Automatic interpreter downloads currently target supported Linux systems.
-- Direct URL or path requirements are not yet supported.
+- Direct sources support HTTPS archives and non-editable HTTPS/SSH Git
+  references. Arbitrary local paths and tool-specific Git tables are unsupported.
 - Standard `pylock.toml` import currently supports one resolved environment and
-  one exact wheel or sdist per package.
+  one exact wheel, sdist, or versioned Git source per package.
 - Standard PEP 508 markers are supported; Poetry-specific marker fields remain
   subject to the limits above.
 - Poetry support has the limits listed under "Poetry compatibility and limits"

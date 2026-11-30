@@ -67,6 +67,10 @@ core.
 - Accept unversioned, exact, and ranged direct package requirements.
 - Accept credential-free HTTPS direct references, pip requirements-file
   profiles, uv named indexes, and project-contained editable uv path sources.
+- Resolve standard HTTPS/SSH Git references to full commit IDs, including
+  repository subdirectories, and reuse stored builds by immutable source identity.
+- Browse, search, import, and export shared configurations through the native
+  catalogue commands, using local collections or cacheable static HTTPS files.
 - Synchronize a changed definition and install it with `nodephell sync`.
 - Detect a stale lock from its normalized definition fingerprint.
 - Create a lock with `nodephell lock`.

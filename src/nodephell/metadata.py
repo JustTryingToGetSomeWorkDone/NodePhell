@@ -12,6 +12,7 @@ import tomllib
 from urllib.parse import unquote, urlsplit
 
 from .errors import NodePhellError
+from .vcs import GitArtifact, parse_git_requirement
 from .versions import matches_runtime, release_tuple
 
 
@@ -80,7 +81,7 @@ class PackageArtifact:
 class PackagePin:
     name: str
     version: str
-    artifacts: tuple[PackageArtifact, ...] = ()
+    artifacts: tuple[PackageArtifact | GitArtifact, ...] = ()
 
     def __post_init__(self) -> None:
         if _PACKAGE_NAME.fullmatch(self.name) is None:
@@ -120,7 +121,8 @@ class PackageRequirement:
             suffix = f" @ {self.url}"
         requirement = f"{self.name}{extras}{suffix}"
         if self.marker is not None:
-            requirement += f"; {self.marker}"
+            separator = " ; " if self.url is not None else "; "
+            requirement += f"{separator}{self.marker}"
         return requirement
 
     @property
@@ -376,17 +378,24 @@ def parse_package_requirement(
     specifier_text = specifier_text.strip()
     if specifier_text.startswith("@"):
         direct_url = specifier_text[1:].strip()
-        parsed = urlsplit(direct_url)
-        if (
-            parsed.scheme != "https"
-            or not parsed.netloc
-            or parsed.username is not None
-            or parsed.password is not None
-            or any(character.isspace() for character in direct_url)
-        ):
-            raise NodePhellError(
-                f"unsupported package requirement {value!r}{location}"
-            )
+        if direct_url.startswith("git+"):
+            parse_git_requirement(direct_url)
+        else:
+            try:
+                parsed = urlsplit(direct_url)
+                valid = (
+                    parsed.scheme == "https"
+                    and parsed.netloc
+                    and parsed.username is None
+                    and parsed.password is None
+                    and not any(character.isspace() for character in direct_url)
+                )
+            except ValueError:
+                valid = False
+            if not valid:
+                raise NodePhellError(
+                    f"unsupported package requirement {value!r}{location}"
+                )
     elif specifier_text:
         for clause in specifier_text.split(","):
             clause_match = _REQUIREMENT_CLAUSE.fullmatch(clause.strip())
@@ -1358,7 +1367,7 @@ def _read_toml(path: Path) -> dict:
 
 def _locked_packages(data: dict, path: Path) -> tuple[PackagePin, ...]:
     result: list[PackagePin] = []
-    seen: dict[str, str] = {}
+    seen: dict[str, PackagePin] = {}
     entries = data.get("packages", ())
     if not isinstance(entries, (list, tuple)):
         raise NodePhellError(f"invalid packages list in {path}")
@@ -1366,7 +1375,7 @@ def _locked_packages(data: dict, path: Path) -> tuple[PackagePin, ...]:
         if not isinstance(package, dict):
             raise NodePhellError(f"invalid package entry in {path}")
         unsupported_source = next(
-            (key for key in ("vcs", "directory", "archive") if key in package),
+            (key for key in ("directory", "archive") if key in package),
             None,
         )
         if unsupported_source is not None:
@@ -1389,19 +1398,23 @@ def _locked_packages(data: dict, path: Path) -> tuple[PackagePin, ...]:
             raise NodePhellError(f"unversioned package entry in {path}")
         normalized = normalize_name(name)
         previous = seen.get(normalized)
-        if previous is not None and previous != version:
+        if previous is not None and previous.version != version:
             raise NodePhellError(
                 f"{name} has conflicting locked versions in {path}"
             )
+        artifacts = _locked_artifacts(package, path)
+        if previous is not None and previous.artifacts != artifacts:
+            raise NodePhellError(f"{name} has conflicting locked sources in {path}")
         if previous is None:
-            seen[normalized] = version
-            artifacts = _locked_artifacts(package, path)
             if path.name == STANDARD_LOCK_FILENAME and len(artifacts) != 1:
                 raise NodePhellError(
-                    f"NodePhell currently requires exactly one wheel or sdist "
+                    "NodePhell currently requires exactly one wheel, sdist, "
+                    "or Git source "
                     f"for {name}=={version} in standard {path.name}"
                 )
-            result.append(PackagePin(name, version, artifacts))
+            pin = PackagePin(name, version, artifacts)
+            seen[normalized] = pin
+            result.append(pin)
     return tuple(result)
 
 
@@ -1631,8 +1644,24 @@ def runtime_artifact_from_mapping(
 def _locked_artifacts(
     package: dict,
     path: Path,
-) -> tuple[PackageArtifact, ...]:
-    result: list[PackageArtifact] = []
+) -> tuple[PackageArtifact | GitArtifact, ...]:
+    vcs = package.get("vcs")
+    if "vcs" in package:
+        if (
+            not isinstance(vcs, dict)
+            or vcs.get("type") != "git"
+            or set(vcs) - {
+                "type", "url", "commit-id", "requested-revision", "subdirectory",
+            }
+            or "wheels" in package
+            or "sdist" in package
+        ):
+            raise NodePhellError(f"invalid or conflicting Git source in {path}")
+        return (GitArtifact(
+            vcs.get("url"), vcs.get("commit-id"),
+            vcs.get("requested-revision"), vcs.get("subdirectory"),
+        ),)
+    result: list[PackageArtifact | GitArtifact] = []
     wheels = package.get("wheels", ())
     if wheels is None:
         wheels = ()

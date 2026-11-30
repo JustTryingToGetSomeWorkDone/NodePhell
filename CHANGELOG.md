@@ -2,6 +2,49 @@
 
 # Changelog
 
+## Unreleased
+
+- Added native `nodephell catalogue` browsing, search, project suggestions,
+  contribution export, and previewed imports with backups and write rollback.
+- Added deterministic catalogue generation from collection contents and TOML
+  descriptors, configurable local/static HTTPS sources, conditional index
+  caching, offline retrieval, and hash-verified individual file caching.
+- Shared the existing paginated terminal browser between package management
+  and catalogue navigation, with arrow keys, letter jumps, and catalogue search.
+- Existing `init` and `discover` workflows offer local/cached catalogue hints
+  without adding automatic network requests.
+- Import confirms retrieval first and asks separately about backing up originals
+  only when existing files would change. Requested backups precede retrieval;
+  new-file imports create no unnecessary backup directory.
+- Contribution export derives upstream identity, revisions, checkout layout,
+  target runtime platform, and dependency inputs; accepts project-supplied
+  recipes or `--metadata FILE`; and updates the catalogue automatically.
+- Added strict `catalogue check` publication validation and a collection CI
+  workflow. Published entries represent contributor-tested working setups;
+  there is no redundant validation-status flag. Modified checkouts record
+  their base commit and changed paths without inventing clean test results.
+
+- Added Git dependencies through standard direct references in project
+  metadata and requirements files, over HTTPS or SSH. Branches and tags resolve
+  to full commit IDs recorded in `[packages.vcs]` lock entries.
+- Git package reuse requires the exact repository, commit, subdirectory, and
+  target Python version line and ABI. Matching ordinary installed versions
+  cannot substitute for a locked Git source. Installation verifies pip's
+  recorded source origin before committing the store entry.
+- Git builds participate in existing integrity checks, reference tracking, and
+  cleanup. Invalid sources and conflicting identities fail explicitly.
+- Fixed direct-reference marker formatting: a space now separates the URL from
+  the marker semicolon, as required by PEP 508.
+- All 303 unit tests pass, including 13 Git-source and 33 catalogue tests. Confirmed a real
+  HTTPS Git installation of ItsDangerous 2.2.0 on CPython 3.12.15, a passing
+  signing smoke test, full commit locking, and stored-release reuse. Follow-up
+  tests also passed for GitHub SSH, moving-branch lock retention, explicit
+  update/install with old-build preservation, and repository subdirectory
+  builds. Commands and results are recorded in `docs/git-dependency-validation.md`.
+- Exported and imported JPG_to_PDF's real dependency inputs in temporary
+  directories and confirmed that its original lock fingerprint still matches.
+  No package download or installation was needed for that transfer check.
+
 ## 0.3.0 - 2026-11-27
 
 ### Interactive management

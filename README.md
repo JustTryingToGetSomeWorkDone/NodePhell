@@ -261,6 +261,27 @@ Sometimes the problem isn't installing the dependencies. It's figuring out what 
 
 If someone has already figured out how to get a project running on your hardware, you shouldn't have to figure it out all over again.
 
+Open the shared configuration browser from your project:
+
+```sh
+nodephell catalogue
+```
+
+Choose a project, version, and configuration, read its instructions, then
+preview an import. NodePhell suggests relevant entries from the current Git
+remote and project metadata. Existing files are preserved unless you confirm
+replacement. If originals would change, NodePhell asks whether to back them up
+before retrieving the new files. Importing files doesn't install packages or
+run supplied scripts.
+
+Local clones and other static HTTPS collections work too. You can also export
+your own configuration as a contribution directory. See the
+[catalogue guide](docs/catalogue.md) for commands and the collection format.
+
+Export derives its metadata from Git, project files, and the lock. A project
+can supply `nodephell-share.toml` for additional setup details. Repository
+checks catch incomplete descriptors and stale catalogues before publication.
+
 And if you've worked out a configuration yourself, consider sharing it with both the upstream project and the lockfile repository.
 
 **Solve a dependency problem once, solve it for everyone.**
@@ -404,6 +425,8 @@ Current support includes:
 - Older Poetry dependency declarations and groups.
 - Dynamic PEP 621 dependencies provided by build backends.
 - HTTPS direct package references.
+- Git dependencies over HTTPS or SSH, locked to exact commits, including
+  packages in repository subdirectories.
 - Requirements files, including nested files and constraints.
 - Supported `uv` named indexes and editable path sources.
 - Editable source projects and native packages.
@@ -414,11 +437,19 @@ Dynamic dependency declarations require static Python version requirements and o
 
 Requirements profiles are fingerprinted, including project-contained files they reference. If an index doesn't provide an artifact hash, NodePhell obtains the exact HTTPS artifact through pip and calculates its SHA-256 before locking it.
 
-VCS dependency sources, arbitrary PEP 621 local paths, and non-editable `uv` path sources are not currently supported.
+Other VCS types, tool-specific Git source tables, arbitrary PEP 621 local paths,
+and non-editable `uv` path sources are not currently supported. Use a standard
+`name @ git+https://...@revision` dependency for Git sources; see the
+[Git dependency guide](docs/user-guide.md#git-dependencies).
 
 We're continually testing NodePhell against real software and addressing compatibility issues as we encounter them.
 
 ## Project status
+
+Unreleased Git dependency support and native catalogue integration are being
+developed on `main`. See the [development checkpoint](docs/development-status.md)
+for completed checks, remaining work, and instructions for continuing elsewhere.
+The current release remains 0.3.0.
 
 Version 0.3.0 adds dependency discovery for
 projects without metadata, editable import mappings, and an interactive menu

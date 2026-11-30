@@ -445,7 +445,7 @@ def _manifest_problem(
         or not isinstance(package.get("version"), str)
         or not isinstance(artifact, dict)
         or set(artifact) != {"kind", "name", "sha256"}
-        or artifact.get("kind") not in {"wheel", "sdist"}
+        or artifact.get("kind") not in {"wheel", "sdist", "git"}
         or not isinstance(artifact.get("name"), str)
         or not isinstance(artifact.get("sha256"), str)
         or not valid_contents_record(data.get("contents"))
@@ -464,7 +464,7 @@ def _manifest_problem(
     if source:
         built_for = data.get("built_for")
         if (
-            artifact["kind"] != "sdist"
+            artifact["kind"] not in {"sdist", "git"}
             or relative[4] != "built-for"
             or not isinstance(built_for, dict)
             or set(built_for) != {"implementation", "python", "abi"}

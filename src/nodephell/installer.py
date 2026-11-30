@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from email.parser import BytesParser
+from email.policy import compat32
 import json
 from pathlib import Path
 import shutil
@@ -31,6 +33,7 @@ from .metadata import (
     lock_matches_project_definition,
     load_project,
     load_project_definition,
+    normalize_name,
     normalize_requirement_files,
     project_lock_path,
 )
@@ -57,6 +60,7 @@ from .store import (
     write_release_manifest,
 )
 from .versions import matches_runtime
+from .vcs import GitArtifact
 
 
 @dataclass(frozen=True)
@@ -458,7 +462,10 @@ def _run_stock_pip(
     environment.pop("PYTHONHOME", None)
     identity = f"{package.name}=={package.version}"
     artifact = package_artifact(package)
-    requirement = f"{package.name} @ {artifact.url}"
+    source_url = (
+        artifact.requirement_url if isinstance(artifact, GitArtifact) else artifact.url
+    )
+    requirement = f"{package.name} @ {source_url}"
     hash_options = [
         f"--hash={algorithm}:{digest}"
         for algorithm, digest in artifact.hashes
@@ -513,3 +520,30 @@ def _run_stock_pip(
             message,
             guidance=native_build_failure_guidance(details),
         )
+    if isinstance(artifact, GitArtifact):
+        _verify_git_install(package, artifact, staging)
+
+
+def _verify_git_install(
+    package: PackagePin, artifact: GitArtifact, staging: Path,
+) -> None:
+    for metadata_file in staging.glob("*.dist-info/METADATA"):
+        try:
+            metadata = BytesParser(policy=compat32).parsebytes(metadata_file.read_bytes())
+            if (
+                normalize_name(metadata.get("Name", "")) != normalize_name(package.name)
+                or metadata.get("Version") != package.version
+            ):
+                continue
+            origin = json.loads(
+                metadata_file.with_name("direct_url.json").read_text(encoding="utf-8")
+            )
+            source = GitArtifact.from_report(origin)
+        except (OSError, ValueError, AttributeError, NodePhellError):
+            continue
+        if source.sha256 == artifact.sha256:
+            return
+    raise NodePhellError(
+        f"pip did not install the locked Git source for {package.name} "
+        f"at commit {artifact.commit_id}; refusing to commit the store entry"
+    )
