@@ -524,6 +524,28 @@ child script uses a NodePhell-locked historical runtime. No KiCad host adapter
 and no NodePhell change were required. It does not test injecting packages into
 KiCad's embedded interpreter, other KiCad versions, or non-Linux platforms.
 
+### Catalogue import and renderer startup — 2026-12-02
+
+Confirmed a fresh path through the published shared configuration rather than
+recreating dependency metadata with `init`. The catalogue's PCB Timelapse
+configuration was retrieved and imported into a disposable dependency directory.
+Only `render.py` was copied from the unchanged 1.3.0 source file at
+`ea33c06fbe86d4d3dd1ff780fd65ab6990f54e5d`; the imported declaration and lock
+were preserved.
+
+`nodephell install` reported all exact releases already available, reusing
+all 13 locked releases and managed CPython 3.12.15. Then
+`nodephell run render.py --help` printed renderer usage without import errors.
+One pre-existing package command was retained with a warning; it did not
+prevent this project invocation.
+
+**Outcome: passed for catalogue import, release reuse, and renderer startup.**
+The transfer runner and separate browser checks also passed retrieval, caching,
+offline operation, cancellation, and optional original backups. No full video
+render was repeated during this follow-up. See
+[published catalogue validation](catalogue-validation.md) for its scope and
+sanitized evidence. This does not expand the earlier platform or revision claims.
+
 ## ACE-Step 1.5, Linux ROCm 6.4
 
 - **Upstream revision:** `ca1e85fe9430179831e6bc6be790c332190a3866`

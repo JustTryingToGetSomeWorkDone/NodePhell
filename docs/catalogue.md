@@ -298,12 +298,18 @@ three contributed configurations generate a deterministic catalogue.
 Automatic export of JPG_to_PDF also generated complete metadata and an index
 without handwritten fields, and passed the publication check.
 
-Remote cache tests currently use mocked HTTP responses. Live browsing against
-the default remote index still needs verification after publication. The earlier
+Remote cache unit tests use mocked HTTP responses. A live manual run on
+2026-12-02 also passed published-index retrieval, conditional refresh, verified
+file caching, offline imports, cancellation, and optional backup checks. The earlier
 application validation attached to each contributed configuration remains
 distinct from testing the new browser and importer.
-The GitHub workflow's hosted result is not yet recorded; the NodePhell command
-must land before the collection workflow can use it from the published branch.
+The first hosted catalogue check passed, and a direct read confirmed that the
+published index lists all three entries. See [published catalogue validation](catalogue-validation.md)
+for the hosted result, recorded live transfer results, and repeatable runner.
+Interactive new-file and original-backup prompts have also passed manual
+review. The imported PCB Timelapse configuration also reused all 13 exact
+releases and started its 1.3.0 renderer through `render.py --help`. No new full
+video render was performed.
 
 To try the new interface before publishing, from the NodePhell checkout run:
 

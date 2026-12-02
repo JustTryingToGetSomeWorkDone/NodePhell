@@ -127,10 +127,36 @@ owner must configure it as required if failed checks should prevent merges.
   an index without handwritten fields, and passed `catalogue check`.
 - Interactive catalogue testing exposed destination and confirmation wording
   problems; those were corrected and received targeted regression coverage.
-- Remote cache behavior currently has mocked HTTP coverage. The complete live
-  published-index, retrieval, cache, and import workflow still needs testing.
-- The GitHub Actions workflow was parsed and inspected locally. Its first
-  hosted run is not yet recorded here.
+- Live published-index retrieval, conditional refresh, individual file caching,
+  offline imports, cancellation, and optional backup behavior passed on
+  2026-12-02 using the manual catalogue runner.
+- The first [hosted catalogue check](https://github.com/JustTryingToGetSomeWorkDone/NodePhell-Lockfiles/actions/runs/46384451072)
+  passed for collection commit `e5a19184ec996e0ab76841114bbfa5778295d436`.
+  This was verified on 2026-12-02, along with a direct read of the published
+  three-entry index. The subsequent manual run also verified native transfer
+  and cache behavior; see the follow-up below.
+
+### Follow-up — 2026-12-02
+
+Added `tests/manual_catalogue.py` for live index, refresh, individual retrieval,
+cache reuse, offline imports, cancellation, and optional original backups in
+disposable projects. Confirmed the full run passed, including conditional HTTP
+revalidation, cache-only imports, and requested backups before actual downloads.
+No runtimes or dependency packages were installed.
+Also confirmed the interactive new-file browser import: one import question,
+no backup question, a printed installation next step, and return to the project
+browser. No installation command was executed.
+The original-backup browser case also passed: an unchanged lock was kept,
+the differing declaration was identified as an original, and Enter accepted
+the separate backup question's default yes before import. It then returned to
+browsing with a printed installation next step, without executing it.
+Then copied the unchanged PCB Timelapse 1.3.0 renderer into the imported
+disposable project. Installation reused all 13 exact releases on CPython
+3.12.15, and `nodephell run render.py --help` printed renderer help without
+import errors. One existing package command was preserved with a warning.
+No new full video render was performed.
+See [published catalogue validation](catalogue-validation.md) for commands and
+the completed hosted and transfer checks and remaining usability checks.
 
 ## Resume work
 
@@ -150,12 +176,14 @@ download ACE-Step's large dependencies merely to test catalogue file transfer.
 
 Next checks and review:
 
-- Record the first hosted catalogue-check result and verify live static HTTPS
-  browsing, individual retrieval, refresh, and offline reuse after publication.
+- Interactive new-file and original-backup flows have passed, along with live
+  transfer, refresh, cache, offline, and backup checks. Continue usability review
+  as real projects expose further issues.
 - Continue reviewing import prompts, target selection, and export/recipe
   ergonomics with real projects. Preserve the accepted behavior above.
-- Exercise imported configuration startup where practical, keeping earlier
-  application evidence separate from testing the new transfer mechanism.
+- Imported PCB Timelapse renderer startup has passed. Keep it distinct from
+  the earlier full KiCad-driven rendering evidence; broaden application checks
+  only when a concrete compatibility concern calls for them.
 - Export currently refuses an existing contribution directory; automatic
   updates to an existing entry and pull-request submission are not implemented.
 - Update validation docs as evidence arrives, then choose a new version and
