@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 import shlex
 
@@ -48,6 +49,13 @@ def _catalogue_command(arguments: list[str]) -> int:
     build.add_argument("repository", type=Path)
     check = commands.add_parser("check", help="check complete contribution metadata and catalogue freshness without changing files")
     check.add_argument("repository", type=Path)
+    audit = commands.add_parser("audit", help="inspect dependency origins and produce a source-review queue without installing code")
+    audit.add_argument("repository", type=Path)
+    audit.add_argument("--policy", type=Path, help="trusted maintainer policy; CI must use the base branch version")
+    audit.add_argument("--offline", action="store_true", help="verify PyPI only against fresh cached release records")
+    audit.add_argument("--cache-dir", type=Path, help="trusted metadata cache outside the contribution checkout")
+    audit.add_argument("--report", type=Path, help="write the complete machine-readable review report")
+    audit.add_argument("--markdown", type=Path, help="write the pending/rejected review queue for CI summaries")
     source = commands.add_parser("source", help="show or set the default collection location")
     source.add_argument("location", nargs="?")
     export = commands.add_parser("export", help="prepare a contribution directory without uploading it")
@@ -75,6 +83,24 @@ def _catalogue_command(arguments: list[str]) -> int:
         catalogue = check_catalogue(options.repository)
         print(f"Catalogue checks passed: {len(catalogue['entries'])} configuration(s)")
         return 0
+    if options.command == "audit":
+        from .catalogue import _atomic, _json
+        from .source_review import audit_sources, markdown_report
+        print("Reviewing declared sources; only PyPI metadata may be retrieved. No package or submitted code is downloaded or executed.")
+        report = audit_sources(options.repository, policy_path=options.policy, cache=options.cache_dir, offline=options.offline)
+        if options.report:
+            _atomic(options.report, _json(report))
+        if options.markdown:
+            _atomic(options.markdown, markdown_report(report).encode("utf-8"))
+        print("Source results: " + json.dumps(report["counts"], sort_keys=True))
+        for finding in report["findings"]:
+            if finding["status"] in {"verified-pypi", "approved"}:
+                continue
+            print(f"{finding['status']}: {finding['kind']} — {finding['reason']}")
+            print("  Review ID: " + finding["id"])
+            print("  " + json.dumps(finding["facts"], sort_keys=True, ensure_ascii=True))
+        print("Every submission still requires human review before merging.")
+        return 0 if report["passed"] else 2
     if options.command == "export":
         target = export_configuration(
             options.project, options.repository, project_name=options.project_name,
@@ -87,6 +113,8 @@ def _catalogue_command(arguments: list[str]) -> int:
         build_catalogue(options.repository, strict=True)
         print(f"Updated {options.repository / CATALOGUE}")
         print("Metadata and README were generated from the checkout and any supplied recipe.")
+        print("Prepared contribution-review.json and contribution-review.md for this configuration, offline.")
+        print("The inventory does not approve sources. Maintainers must verify them with a trusted policy.")
         print("Share only configurations you have run successfully. Nothing was uploaded.")
         return 0
     collection = Collection(options.repository)

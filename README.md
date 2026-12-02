@@ -282,6 +282,16 @@ Export derives its metadata from Git, project files, and the lock. A project
 can supply `nodephell-share.toml` for additional setup details. Repository
 checks catch incomplete descriptors and stale catalogues before publication.
 
+Export also prepares a readable review packet and JSON inventory with file
+hashes and declared dependency sources. It works offline and leaves your
+working dependency selections alone. Include those files when sharing the
+configuration with the collection or the upstream project.
+
+The [source-review report](docs/source-review.md) checks declared origins and
+queues external sources for inspection without installing their code. Every
+shared contribution requires human review before merging; passing automated
+checks does not establish that its dependencies are safe.
+
 And if you've worked out a configuration yourself, consider sharing it with both the upstream project and the lockfile repository.
 
 **Solve a dependency problem once, solve it for everyone.**

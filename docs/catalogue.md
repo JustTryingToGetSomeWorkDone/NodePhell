@@ -158,6 +158,25 @@ Existing contribution directories are never replaced. The command also
 regenerates `catalogue.json`, so a normal export doesn't require hand-editing
 metadata or remembering a second index-generation command.
 
+Each export also generates `contribution-review.json` and
+`contribution-review.md` beside the README. They gather the configuration
+metadata, a manifest with file hashes, exact dependency sources, and items
+needing verification or inspection. Read the Markdown report before sharing
+the directory; the JSON carries the same evidence for automated processing.
+
+This inventory is prepared offline for the exported configuration only. It
+does not contact PyPI, read approval policies or cached verification receipts,
+install anything, or change dependency selections. PyPI-hosted artifacts are
+marked as awaiting verification; external sources and support code are flagged
+for inspection. Reports are not installed into projects or listed as dependency
+inputs in the catalogue. They are contributor-supplied information, never
+maintainer approval. Maintainers regenerate `catalogue audit` with a trusted
+policy rather than trusting a submitted report.
+
+The files can accompany a contribution to an upstream project as well as this
+collection. No hosting account is needed to export, and no upload or pull
+request is created automatically.
+
 Use `--omit-project` when upstream already supplies the declaration. Add
 `--include relative/file` for deliberate support files such as a launcher and
 its license. `--target-directory` records a dependency subdirectory.
@@ -287,6 +306,11 @@ submitting. Notes and prerequisites can come from the project's recipe instead
 of being reconstructed from README prose.
 
 ## Checks and a first local run
+
+Before publishing contributions, also run `nodephell catalogue audit` with a
+trusted `source-policy.toml`. The [source-review guide](source-review.md)
+explains the origin report, exact approvals, offline behavior, and mandatory
+human review. Structural checks alone do not approve dependency sources.
 
 The 303-test suite passes, including 33 catalogue tests covering deterministic
 generation, matching, hash verification, HTTP cache behavior, offline use,

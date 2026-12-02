@@ -14,6 +14,42 @@ available there.
 
 ## Repositories and publication order
 
+### Local source-review work — 2026-12-02
+
+`catalogue audit` now prepares source-origin reports without installing or
+executing submitted code. Exact approvals come from a maintainer-controlled
+policy. PyPI artifacts must match official release metadata; external sources,
+Git builds, support files, and retained upstream inputs remain review items.
+Every contribution still needs human review. This is collection publication
+policy, not a restriction on private projects. Automatic PR submission remains
+future work. See [source review](source-review.md).
+
+All 319 unit tests pass, including 16 source-review tests. The offline audit of
+the three existing configurations produced 22 needs-review findings and 127
+verification-pending findings with no fresh PyPI receipts. No approvals were
+granted. The subsequent live metadata audit verified all 127 PyPI artifacts
+and returned 27 needs-review findings: the original 22 plus advisory reports
+for five pinned package versions. No pending verifications or rejected sources
+were reported. Advisory applicability and external sources remain unreviewed;
+the updated hosted CI has not run. See the [live results](source-review.md#live-source-audit--2026-12-02).
+The collection workflow uses the base revision's policy to prevent
+self-approval; CODEOWNERS requires repository rules to enforce owner review.
+The initial empty policy will block unresolved external sources, including
+existing ones, until reviewed. Publish the NodePhell implementation before the
+collection workflow. Publication was authorized on 2026-12-02; no new release
+or tag is part of this checkpoint.
+
+Resume with a metadata-only audit from the NodePhell checkout:
+
+```sh
+./bin/nodephell catalogue check /path/to/NodePhell-Lockfiles
+./bin/nodephell catalogue audit /path/to/NodePhell-Lockfiles \
+  --report /tmp/source-review.json --markdown /tmp/source-review.md
+```
+
+Expected: structural checks pass; audit exits 2 until outstanding sources are
+reviewed. This fetches only PyPI metadata, not dependency packages or models.
+
 - [NodePhell](https://github.com/JustTryingToGetSomeWorkDone/NodePhell), `main`:
   Git sources, catalogue implementation, tests, and documentation.
 - [NodePhell-Lockfiles](https://github.com/JustTryingToGetSomeWorkDone/NodePhell-Lockfiles),
@@ -196,3 +232,44 @@ absolute paths, and use direct wording such as “Confirmed” for recorded resu
 Run lightweight checks autonomously;
 delegate full integration runs, large downloads, provisioning, and long builds
 to the developer with exact commands. Do not add explicit Greptile triggers.
+
+## ACE-Step advisory inspection — 2026-12-02
+
+The five package-level findings group 62 distinct advisory identities after
+alias merging. A static review records platform-specific conditions and
+remaining uncertainties, with no approvals granted. Gradio 6.2.0 excludes
+fixed Pillow/Starlette versions, and ACE-Step caps Transformers below the
+reported fixes. Latest Transformers also conflicts with the locked Diffusers
+Hub requirement. A concrete metadata-only candidate and all advisory IDs are
+recorded in the [review](https://github.com/JustTryingToGetSomeWorkDone/NodePhell-Lockfiles/blob/main/docs/reviews/ace-step-advisories-2026-12-02.md).
+Existing locks and application files remain unchanged. The subsequent scope
+decision is to preserve the confirmed working profiles and stop investigating
+ACE-Step dependency migration. NodePhell gathers and reports source evidence;
+maintaining upstream dependency chains is not part of this work. Do not resume
+the proposed compatibility experiment without a new request.
+
+## Offline export review packet — 2026-12-02
+
+Export now generates `contribution-review.json` and `contribution-review.md`
+automatically, inside the same atomic staging area as the contribution. These
+contain project metadata, file hashes, source identities, and review findings
+for the single exported configuration. No online lookup, cached verification,
+or approval policy is consulted. The reports are contributor evidence; CI must
+regenerate verification using its trusted policy. They are not imported as
+dependency files. Failed report generation leaves no partial contribution.
+
+All 324 unit tests pass, including five new export checks for offline operation,
+scope, policy independence, hashes, unchanged locks, report exclusion on import,
+atomic failure, reserved names, and exact Git/support-file identities. Existing
+source-audit tests still pass after sharing inspection code with export.
+Lightweight exports of the existing JPG_to_PDF and PCB Timelapse metadata also
+passed catalogue checks in a temporary collection. Each packet includes four
+manifest entries; PyPI verification remains pending for one and thirteen
+artifacts respectively. Original project metadata and locks were unchanged;
+no packages were downloaded or installed, and no application was rerun.
+Publication of this checkpoint was authorized on 2026-12-02. The 324 tests
+passed again before publication, and the actual export command generated the
+packet and catalogue successfully for PCB Timelapse. No new release or tag is
+authorized. Automatic PR submission remains future work. No upstream dependency
+migrations are planned. GitHub merge-rule configuration requires authenticated
+account access; SSH push access alone cannot change those settings.

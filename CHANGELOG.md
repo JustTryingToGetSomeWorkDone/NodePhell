@@ -4,6 +4,16 @@
 
 ## Unreleased
 
+- Export now automatically prepares an offline contribution review packet:
+  project metadata, file hashes, exact dependency sources, and inspection
+  findings in JSON and Markdown. Reports cover one export, consult no approval
+  policy or verification cache, and are not imported as dependency files.
+
+- Added `catalogue audit` for data-only source review, exact trusted-policy
+  approvals, PyPI release-record verification, and JSON/Markdown review queues.
+  It flags external origins, source builds, supplied support code, and insecure
+  declarations without installing or executing contributed dependencies.
+
 - Added native `nodephell catalogue` browsing, search, project suggestions,
   contribution export, and previewed imports with backups and write rollback.
 - Added deterministic catalogue generation from collection contents and TOML

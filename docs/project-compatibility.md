@@ -23,7 +23,30 @@ every version, optional feature, platform, or application workflow works.
 Unit tests linked from an entry prove the NodePhell behavior that was retained;
 they do not by themselves reproduce the complete upstream project run.
 
+## Shared-configuration source audit — 2026-12-02
+
+Confirmed a live metadata-only source audit of the three published ACE-Step
+and PCB Timelapse configurations: 127 artifact origins matched PyPI release
+records and 27 findings remained for human review, including five release
+advisory reports. No verification-pending or rejected findings were reported.
+This validates the audit workflow; it is not another application execution or
+an approval of these dependencies. See [source-audit results](source-review.md#live-source-audit--2026-12-02)
+for the command, breakdown, and remaining work.
+
 ## Project summary
+
+### Offline contribution export — 2026-12-02
+
+Confirmed generation of contribution metadata, JSON/Markdown source inventories,
+and file-hash manifests from the existing JPG_to_PDF and PCB Timelapse projects.
+Both exports passed catalogue checks in a temporary collection. Their original
+metadata and locks stayed unchanged. One and thirteen PyPI artifact origins,
+respectively, were deliberately left awaiting verification; export performs no
+online lookup. Each report covers only its exported configuration, and neither
+report is imported into a consuming project. No dependency download, package
+installation, or new application execution was performed for this check.
+
+### Application workflows
 
 - **[ItsDangerous](https://github.com/pallets/itsdangerous), 2026-11-30:**
   recorded pass for HTTPS and SSH Git dependencies, tag-to-commit locking, source
