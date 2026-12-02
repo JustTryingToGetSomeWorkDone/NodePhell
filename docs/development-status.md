@@ -12,6 +12,34 @@ This document is the handoff for continuing work on another machine. It records
 the current decisions and evidence rather than assuming the conversation is
 available there.
 
+## Published checkpoint — 2026-12-02
+
+The implementation and export packets were pushed as `861bcbd`. The collection
+policy/workflow was pushed as `81c9203`, followed by reporting fix `b794bf9`.
+All 324 unit tests passed before publication; the actual export command also
+generated the packet and catalogue successfully for PCB Timelapse. No new
+release or tag was created, and working application profiles were preserved.
+
+The [verified hosted run](https://github.com/JustTryingToGetSomeWorkDone/NodePhell-Lockfiles/actions/runs/46810777689)
+passed all checkout steps and catalogue validation. Its public check annotation
+confirms **127 verified-pypi** and **27 needs-review** findings. The source audit
+exited 2 and the overall job is therefore red for the unresolved review queue.
+Report publication succeeded. Missing reports now fail explicitly instead of
+silently succeeding; the local smoke check covered both cases.
+
+This validates the hosted push workflow, not a live pull-request attack test.
+The trusted-policy unit test verifies that contribution-supplied approvals are
+ignored when a trusted policy is selected, and the PR workflow expression
+selects the base revision. No source approvals were granted. Do not repair
+upstream dependency chains or automatically approve findings to make CI green.
+
+Merge-rule configuration remains unapplied: public GitHub metadata reports
+`main` is unprotected, and this session has SSH push access but no authenticated
+GitHub settings access. A GitHub plugin was offered but is not confirmed
+connected. Use an authenticated integration or follow the collection's
+[merge-rule checklist](https://github.com/JustTryingToGetSomeWorkDone/NodePhell-Lockfiles/blob/main/docs/source-review.md#merge-rule-settings).
+Automatic submission and a new release remain future work.
+
 ## Repositories and publication order
 
 ### Local source-review work — 2026-12-02
@@ -31,7 +59,8 @@ granted. The subsequent live metadata audit verified all 127 PyPI artifacts
 and returned 27 needs-review findings: the original 22 plus advisory reports
 for five pinned package versions. No pending verifications or rejected sources
 were reported. Advisory applicability and external sources remain unreviewed;
-the updated hosted CI has not run. See the [live results](source-review.md#live-source-audit--2026-12-02).
+the updated hosted result is recorded in the published checkpoint above.
+See the [live results](source-review.md#live-source-audit--2026-12-02).
 The collection workflow uses the base revision's policy to prevent
 self-approval; CODEOWNERS requires repository rules to enforce owner review.
 The initial empty policy will block unresolved external sources, including

@@ -169,8 +169,8 @@ PyPI reported advisories for Pillow 12.3.0, Starlette 0.52.1, Transformers
 findings, not completed assessments of applicability or exploitability; some
 advisory identifiers may refer to the same underlying issue. No approvals or
 package updates were made. The audit checks origins without downloading or
-executing contributed dependencies. Source review and hosted CI validation
-remain outstanding.
+executing contributed dependencies. Source approvals remain outstanding;
+the hosted validation is recorded below.
 
 
 Static inspection subsequently grouped the five package findings into 62
@@ -178,3 +178,21 @@ distinct advisory identities and identified upstream constraints blocking the
 reported fixes. See the [ACE-Step review](https://github.com/JustTryingToGetSomeWorkDone/NodePhell-Lockfiles/blob/main/docs/reviews/ace-step-advisories-2026-12-02.md)
 for conditions, unresolved paths, and a metadata-only upgrade candidate. No
 approvals or dependency changes were made.
+
+## Hosted workflow validation — 2026-12-02
+
+Confirmed the [follow-up hosted run](https://github.com/JustTryingToGetSomeWorkDone/NodePhell-Lockfiles/actions/runs/46810777689)
+on collection commit `b794bf9`. All three checkouts and catalogue validation
+passed. The check annotation reports 127 verified PyPI artifacts and 27 items
+needing review. The audit exited 2, so the overall job remains red until the
+review queue is addressed; this does not indicate an application failure.
+The report summary was published, and the updated reporting step fails if its
+JSON or Markdown report is missing. Both report-present and report-missing
+cases passed a local shell smoke check before publication.
+
+This exercised the push workflow. A live PR attempt to self-approve has not
+been performed. Trusted-policy selection has unit coverage; the workflow uses
+the PR base revision. Merge protections are still not enabled: applying them
+requires authenticated GitHub settings access. The [settings checklist](https://github.com/JustTryingToGetSomeWorkDone/NodePhell-Lockfiles/blob/main/docs/source-review.md#merge-rule-settings)
+records the intended rule. No approvals, package changes, or release tags were
+introduced during this validation.
