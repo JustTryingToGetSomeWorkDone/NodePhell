@@ -2,9 +2,9 @@
 
 # Find and share working configurations
 
-Native catalogue support is work in progress on `main`, beyond the 0.3.0
-release. See the [development checkpoint](development-status.md) for the
-handoff, remaining validation, and publication status.
+Catalogue support is available in NodePhell 0.4.0. Use the public collection
+or point NodePhell at a local checkout or static HTTPS collection maintained by
+your team.
 
 If someone has already worked out a project's dependencies, you can use that
 configuration instead of starting from scratch. From your project directory:

@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.4.0
+
 - Export now automatically prepares an offline contribution review packet:
   project metadata, file hashes, exact dependency sources, and inspection
   findings in JSON and Markdown. Reports cover one export, consult no approval

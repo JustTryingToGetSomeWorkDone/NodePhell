@@ -456,15 +456,10 @@ We're continually testing NodePhell against real software and addressing compati
 
 ## Project status
 
-Unreleased Git dependency support and native catalogue integration are being
-developed on `main`. See the [development checkpoint](docs/development-status.md)
-for completed checks, remaining work, and instructions for continuing elsewhere.
-The current release remains 0.3.0.
-
-Version 0.3.0 adds dependency discovery for
-projects without metadata, editable import mappings, and an interactive menu
-for browsing and maintaining runtimes, packages, and registrations. See the
-[release notes](docs/releases/0.3.0.md) for details.
+NodePhell 0.4.0 adds Git dependencies and a catalogue for sharing working
+dependency configurations. Browse the public collection, use a collection
+maintained by your team, or export a setup for an upstream project.
+[Release notes](docs/releases/0.4.0.md)
 
 Real-project validation includes PCB Timelapse's KiCad renderer and ACE-Step's
 ROCm music-generation workflow.

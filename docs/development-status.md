@@ -2,11 +2,8 @@
 
 # Development checkpoint — 2026-11-30
 
-Git dependency support and native shared-configuration support are being pushed
-as an unreleased checkpoint. Keep both in the source tree. The version remains
-**0.3.0**; do not move existing release tags or publish a new release for this
-checkpoint. Repository support is still work in progress and needs continued
-testing and usability review before the next release.
+This checkpoint records development and validation leading up to NodePhell 0.4.0.
+See the [release notes](releases/0.4.0.md) for features and validation.
 
 This document is the handoff for continuing work on another machine. It records
 the current decisions and evidence rather than assuming the conversation is
@@ -119,7 +116,7 @@ See [Git validation](git-dependency-validation.md) and
 catalogue development. Tool-specific uv/Poetry Git tables, editable Git sources,
 other VCS types, HTTP, and local-file dependency URLs remain unsupported.
 
-## Catalogue: implemented, still WIP
+## Catalogue implementation
 
 `nodephell catalogue` supports browse/search/import/export/build/check/source.
 The browser reuses package management's colors, numbered pages, arrow keys, and
