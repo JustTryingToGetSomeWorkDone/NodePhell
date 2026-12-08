@@ -1,0 +1,17 @@
+lock-version = "1.0"
+created-by = "nodephell"
+requires-python = ">=3.11"
+packages = []
+
+[tool.nodephell.source]
+fingerprint = "2c88850b2c1964e0dbbf14de83585c6d7543d130a0a6f4933edcb790608713a5"
+
+[tool.nodephell.runtime]
+implementation = "cpython"
+version = "3.13.16"
+platform = "x86_64-unknown-linux-gnu"
+name = "cpython-3.13.16+20261003-x86_64-unknown-linux-gnu-install_only.tar.gz"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261003/cpython-3.13.16%2B20261003-x86_64-unknown-linux-gnu-install_only.tar.gz"
+
+[tool.nodephell.runtime.hashes]
+"sha256" = "0a0272910b10417c659a9312fb3f2d7a6d774da7bd510999be7a3ba83273dc1f"

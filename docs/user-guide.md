@@ -389,10 +389,15 @@ yet support:
 
 - custom Poetry package sources;
 - Poetry marker fields or Python/platform-specific Poetry constraint tables;
-- Git, local path, or direct URL dependencies;
+- Poetry dependency tables that use `git`, `path`, or `url` fields;
 - multiple constraint tables or prerelease opt-in;
 - Poetry's legacy optional-dependency extras as project options; or
 - importing an existing `poetry.lock` instead of generating a NodePhell lock.
+
+For Git or HTTPS archive dependencies, declare a standard PEP 508 direct
+reference in `[project].dependencies` or in a requirements profile. Git
+references use `git+https://` or `git+ssh://`. For examples and locking
+behavior, see [Git dependencies](#git-dependencies).
 
 Unsupported declarations stop with an explicit error instead of producing an
 incomplete lock.
