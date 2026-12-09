@@ -654,8 +654,8 @@ upstream test suite were not exercised.
 
 ### RX 9070 XT with ROCm 7.2
 
-An additional configuration was tested successfully on an AMD Radeon RX 9070 XT
-at home. Its README records a 2026-11-18 test against the same ACE-Step revision.
+An additional configuration was tested successfully on an AMD Radeon RX 9070 XT. 
+Its README records a 2026-11-18 test against the same ACE-Step revision.
 Confirmed working music generation.
 
 This configuration locks 122 package releases and CPython 3.12.16, including
